@@ -1,0 +1,1951 @@
+--[[===========================================================
+      H Y P E R   F A K E R   •   mobile
+      Made by Anything Brom can do
+===========================================================]]--
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
+local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
+
+local LocalPlayer = Players.LocalPlayer
+
+local title = "HYPER FAKER"
+local CREDIT = "Made by Anything Brom can do"
+
+local isOpen, destroyed = false, false
+local UI = {}
+
+local asciiCfg = {
+	enabled = true,
+	textSize = 14,
+	padding = 58,
+	fps = 22,
+	ramp = " .,:;-=+*x#%@",
+	color = Color3.fromRGB(255, 255, 255),
+}
+
+local env = typeof(getgenv) == "function" and getgenv() or _G
+local previous = env.__ProductFaker
+if previous then
+	pcall(previous.Destroy, true)
+end
+
+local col = {
+	bg = Color3.fromRGB(13, 13, 13),
+	panel = Color3.fromRGB(30, 30, 30),
+	panelHi = Color3.fromRGB(38, 38, 38),
+	button = Color3.fromRGB(56, 56, 56),
+	buttonHi = Color3.fromRGB(72, 72, 72),
+	active = Color3.fromRGB(84, 84, 84),
+	icon = Color3.fromRGB(193, 193, 193),
+	dim = Color3.fromRGB(120, 120, 120),
+	white = Color3.fromRGB(255, 255, 255),
+	red = Color3.fromRGB(255, 57, 57),
+	yellow = Color3.fromRGB(238, 255, 131),
+	green = Color3.fromRGB(110, 255, 150),
+}
+
+local roboto = "rbxasset://fonts/families/RobotoCondensed.json"
+local fontBold = Font.new(roboto, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+local fontReg = Font.new(roboto, Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+local fontItalic = Font.new(roboto, Enum.FontWeight.Regular, Enum.FontStyle.Italic)
+local fontInput = Font.new("rbxassetid://16658246179", Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+
+local img = {
+	close = "rbxassetid://89309313651390",
+	home = "rbxassetid://70573525526341",
+	faker = "rbxassetid://117975333704340",
+	logger = "rbxassetid://109982256018444",
+	passes = "rbxassetid://84787327728949",
+	join = "rbxassetid://8412570900",
+	copy = "rbxassetid://101160281432561",
+}
+
+local function getEnum(enum, item)
+	local ok, v = pcall(function()
+		return Enum[enum][item]
+	end)
+	return ok and v or nil
+end
+
+local strokeInner = getEnum("BorderStrokePosition", "Inner")
+
+local function create(class, props, children)
+	local ok, inst = pcall(Instance.new, class)
+	if not ok then
+		return nil
+	end
+	local parent
+	for k, v in pairs(props or {}) do
+		if k == "Parent" then
+			parent = v
+		else
+			pcall(function()
+				inst[k] = v
+			end)
+		end
+	end
+	for _, child in pairs(children or {}) do
+		child.Parent = inst
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+
+local function corner(r)
+	return create("UICorner", {CornerRadius = UDim.new(0, r or 8)})
+end
+
+local function stroke(t)
+	return create("UIStroke", {Color = col.white, Transparency = t or 0.86, BorderStrokePosition = strokeInner})
+end
+
+local tweenCache = setmetatable({}, {
+	__index = function(t, d)
+		local v = TweenInfo.new(d, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+		t[d] = v
+		return v
+	end,
+})
+
+local function tween(obj, t, props, style, dir)
+	if not obj then
+		return
+	end
+	local info = style and TweenInfo.new(t, style, dir or Enum.EasingDirection.Out) or tweenCache[t]
+	local ok, tw = pcall(TweenService.Create, TweenService, obj, info, props)
+	if ok and tw then
+		tw:Play()
+		return tw
+	end
+end
+
+local function label(props)
+	props.BackgroundTransparency = 1
+	props.BorderSizePixel = 0
+	props.RichText = false
+	props.TextScaled = props.TextScaled ~= false
+	props.TextWrapped = true
+	props.AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5)
+	props.FontFace = props.FontFace or fontReg
+	props.TextColor3 = props.TextColor3 or col.white
+	return create("TextLabel", props)
+end
+
+local function commas(n)
+	local s = tostring(math.floor(tonumber(n) or 0))
+	return (s:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+end
+
+local function copy(text)
+	local fn = setclipboard or toclipboard or set_clipboard or (Clipboard and Clipboard.set)
+	return fn ~= nil and (pcall(fn, tostring(text)))
+end
+
+local connections = {}
+local function bind(signal, fn)
+	local c = signal:Connect(fn)
+	table.insert(connections, c)
+	return c
+end
+
+local function mount(gui)
+	local parents = {}
+	if typeof(gethui) == "function" then
+		table.insert(parents, gethui)
+	end
+	table.insert(parents, function()
+		return game:GetService("CoreGui")
+	end)
+	table.insert(parents, function()
+		return LocalPlayer:WaitForChild("PlayerGui")
+	end)
+	for _, get in ipairs(parents) do
+		if pcall(function() gui.Parent = get() end) and gui.Parent then
+			return
+		end
+	end
+end
+
+local fadeProps = {
+	{"GuiObject", "BackgroundTransparency"},
+	{"TextLabel", "TextTransparency"},
+	{"TextButton", "TextTransparency"},
+	{"TextBox", "TextTransparency"},
+	{"ImageLabel", "ImageTransparency"},
+	{"ImageButton", "ImageTransparency"},
+	{"ScrollingFrame", "ScrollBarImageTransparency"},
+	{"UIStroke", "Transparency"},
+}
+
+local originals = {}
+local fadeExclude = {}
+
+local function getOriginal(inst)
+	local o = originals[inst]
+	if o then
+		return o
+	end
+	o = {}
+	for _, pair in ipairs(fadeProps) do
+		local okIs, is = pcall(inst.IsA, inst, pair[1])
+		if okIs and is then
+			local ok, v = pcall(function()
+				return inst[pair[2]]
+			end)
+			if ok and type(v) == "number" then
+				o[pair[2]] = v
+			end
+		end
+	end
+	originals[inst] = o
+	inst.Destroying:Connect(function()
+		originals[inst] = nil
+	end)
+	return o
+end
+
+local function fade(root, alpha, t)
+	local list = root:GetDescendants()
+	table.insert(list, root)
+	for _, inst in ipairs(list) do
+		local skip = false
+		for _, root2 in ipairs(fadeExclude) do
+			if inst == root2 or inst:IsDescendantOf(root2) then
+				skip = true
+				break
+			end
+		end
+		if not skip then
+			local goal
+			for prop, v in pairs(getOriginal(inst)) do
+				goal = goal or {}
+				goal[prop] = v + (1 - v) * (1 - alpha)
+			end
+			if goal then
+				if t and t > 0 then
+					tween(inst, t, goal, Enum.EasingStyle.Quad)
+				else
+					for p, v in pairs(goal) do
+						pcall(function()
+							inst[p] = v
+						end)
+					end
+				end
+			end
+		end
+	end
+end
+
+local glyphs = "!<>-_\\/[]{}=+*^?#@$%&"
+local scrambleIds = {}
+
+local function scramble(lbl, text, duration)
+	local id = (scrambleIds[lbl] or 0) + 1
+	scrambleIds[lbl] = id
+	task.spawn(function()
+		local start, len = os.clock(), #text
+		while lbl.Parent and scrambleIds[lbl] == id do
+			local p = (os.clock() - start) / duration
+			if p >= 1 then
+				break
+			end
+			local revealed = math.floor(p * len)
+			local out = table.create(len)
+			for i = 1, len do
+				local ch = text:sub(i, i)
+				if i <= revealed or ch == " " then
+					out[i] = ch
+				else
+					local r = math.random(1, #glyphs)
+					out[i] = glyphs:sub(r, r)
+				end
+			end
+			lbl.Text = table.concat(out)
+			task.wait(0.035)
+		end
+		if scrambleIds[lbl] == id then
+			lbl.Text = text
+		end
+	end)
+end
+
+--------------------------------------------------------------- root
+
+local ScreenGui = create("ScreenGui", {
+	Name = "HyperFaker",
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 999,
+})
+mount(ScreenGui)
+
+local soundIds = {
+	tap = "rbxasset://sounds/electronicpingshort.wav",
+	good = "rbxasset://sounds/switch3.wav",
+	bad = "rbxasset://sounds/switch.wav",
+}
+local soundPool = {}
+for i = 1, 3 do
+	soundPool[i] = create("Sound", {Volume = 0.35, Parent = ScreenGui})
+end
+local poolIndex = 0
+local function play(kind)
+	poolIndex = poolIndex % 3 + 1
+	local s = soundPool[poolIndex]
+	if s then
+		s.SoundId = soundIds[kind] or soundIds.tap
+		s:Play()
+	end
+end
+
+--------------------------------------------------------------- orb
+
+local ORB = 58
+
+local Orb = create("TextButton", {
+	Name = "Orb",
+	Size = UDim2.fromOffset(ORB, ORB),
+	Position = UDim2.new(1, -22 - ORB, 0.5, -ORB / 2),
+	AnchorPoint = Vector2.new(0, 0.5),
+	BackgroundColor3 = col.panel,
+	BorderSizePixel = 0,
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 10,
+	Parent = ScreenGui,
+}, {
+	corner(ORB / 2),
+	stroke(0.6),
+	create("UIScale"),
+	create("ImageLabel", {
+		Size = UDim2.fromScale(0.52, 0.52),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		Image = img.faker,
+		ImageColor3 = col.icon,
+		ZIndex = 11,
+	}),
+})
+
+local OrbScale = Orb:FindFirstChildOfClass("UIScale")
+local OrbStroke = Orb:FindFirstChildOfClass("UIStroke")
+
+local AsciiHolder = create("Frame", {
+	Name = "AsciiBackdrop",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	BackgroundTransparency = 1,
+	ClipsDescendants = true,
+	Visible = false,
+	ZIndex = 1,
+	Parent = ScreenGui,
+})
+
+local MainScale = create("UIScale", {Scale = 1})
+
+local Main = create("Frame", {
+	Name = "Main",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(340, 560),
+	BackgroundColor3 = col.bg,
+	BorderSizePixel = 0,
+	Visible = false,
+	Active = true,
+	ZIndex = 2,
+	Parent = ScreenGui,
+}, {
+	corner(14),
+	create("UIShadow", {Transparency = 0.5, BlurRadius = UDim.new(0, 18)}),
+	create("UIStroke", {Color = col.white, Transparency = 0.76}),
+	MainScale,
+})
+
+--------------------------------------------------------------- viewport
+
+local function viewport()
+	local cam = workspace.CurrentCamera
+	return cam and cam.ViewportSize or Vector2.new(400, 800)
+end
+
+local function fit()
+	local vp = viewport()
+	local w = math.clamp(vp.X * 0.94, 290, 440)
+	local h = math.clamp(vp.Y * 0.8, 350, 700)
+	Main.Size = UDim2.fromOffset(w, h)
+
+	local p = Main.Position
+	local maxX = math.max((vp.X - w) / 2, 0)
+	local maxY = math.max((vp.Y - h) / 2, 0)
+	Main.Position = UDim2.fromScale(0.5, 0.5) + UDim2.fromOffset(
+		math.clamp(p.X.Offset, -maxX, maxX),
+		math.clamp(p.Y.Offset, -maxY, maxY)
+	)
+end
+
+fit()
+if workspace.CurrentCamera then
+	bind(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"), fit)
+end
+
+--------------------------------------------------------------- chrome
+
+local idle = {BackgroundColor3 = col.button, ImageColor3 = col.icon}
+local pressFx = {}
+
+local function buttonFx(btn)
+	local scale = btn:FindFirstChildOfClass("UIScale") or create("UIScale", {Parent = btn})
+	btn.MouseButton1Down:Connect(function()
+		tween(scale, 0.07, {Scale = 0.9})
+	end)
+	btn.MouseButton1Up:Connect(function()
+		tween(scale, 0.3, {Scale = 1}, Enum.EasingStyle.Back)
+	end)
+	btn.MouseLeave:Connect(function()
+		tween(scale, 0.2, {Scale = 1})
+	end)
+	pressFx[btn] = scale
+end
+
+local TopBar = create("Frame", {
+	Name = "TopBar",
+	Size = UDim2.new(1, 0, 0, 58),
+	BackgroundColor3 = col.panel,
+	BorderSizePixel = 0,
+	Active = true,
+	Parent = Main,
+}, {
+	create("UICorner", {CornerRadius = UDim.new(0, 14), BottomLeftRadius = UDim.new(0, 0), BottomRightRadius = UDim.new(0, 0)}),
+})
+
+local Title = label({
+	Name = "Title",
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.fromOffset(16, 22),
+	Size = UDim2.new(1, -90, 0, 18),
+	Text = title,
+	FontFace = fontBold,
+	TextSize = 17,
+	TextScaled = false,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = TopBar,
+})
+
+local Credit = label({
+	Name = "Credit",
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.fromOffset(16, 41),
+	Size = UDim2.new(1, -90, 0, 14),
+	Text = CREDIT,
+	FontFace = fontItalic,
+	TextSize = 12,
+	TextScaled = false,
+	TextColor3 = col.icon,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = TopBar,
+})
+
+local CloseButton = create("ImageButton", {
+	Name = "CloseButton",
+	Size = UDim2.fromOffset(44, 44),
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -10, 0.5, 0),
+	BackgroundColor3 = col.button,
+	BorderSizePixel = 0,
+	Image = img.close,
+	ImageColor3 = col.icon,
+	AutoButtonColor = false,
+	Parent = TopBar,
+}, {corner(10), stroke(), create("UIScale")})
+buttonFx(CloseButton)
+
+local BottomBar = create("Frame", {
+	Name = "BottomBar",
+	Size = UDim2.new(1, 0, 0, 62),
+	AnchorPoint = Vector2.new(0, 1),
+	Position = UDim2.fromScale(0, 1),
+	BackgroundColor3 = col.panel,
+	BorderSizePixel = 0,
+	Parent = Main,
+}, {
+	create("UICorner", {CornerRadius = UDim.new(0, 14), TopLeftRadius = UDim.new(0, 0), TopRightRadius = UDim.new(0, 0)}),
+})
+
+local ButtonContainer = create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.96, 0.84),
+	BackgroundTransparency = 1,
+	Parent = BottomBar,
+}, {
+	create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 3),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}),
+})
+
+local Indicator = create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0, 0, 1, -3),
+	Size = UDim2.fromOffset(16, 3),
+	BackgroundColor3 = col.white,
+	BorderSizePixel = 0,
+	ZIndex = 3,
+	Parent = BottomBar,
+}, {corner(2)})
+
+local Sections = create("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(1, -18, 1, -138),
+	BackgroundTransparency = 1,
+	ClipsDescendants = true,
+	Parent = Main,
+})
+
+local emptyLabels = {}
+
+local function makeScreen(name, scrolling)
+	if not scrolling then
+		return create("Frame", {
+			Name = name,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Visible = false,
+			Parent = Sections,
+		})
+	end
+	local sf = create("ScrollingFrame", {
+		Name = name,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Visible = false,
+		ScrollBarThickness = 6,
+		ScrollBarImageColor3 = col.button,
+		ScrollBarImageTransparency = 0.2,
+		ElasticBehavior = Enum.ElasticBehavior.Always,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		Parent = Sections,
+	}, {
+		create("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}),
+		create("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 12), PaddingRight = UDim.new(0, 2)}),
+	})
+	local empty = label({
+		AnchorPoint = Vector2.new(0, 0),
+		Size = UDim2.new(1, -8, 0, 40),
+		Text = "Nothing here yet.",
+		TextScaled = false,
+		TextSize = 13,
+		TextColor3 = col.dim,
+		LayoutOrder = -1e9,
+		Parent = sf,
+	})
+	emptyLabels[sf] = empty
+	local function refresh()
+		for _, child in ipairs(sf:GetChildren()) do
+			if child:GetAttribute("IsRow") then
+				empty.Visible = false
+				return
+			end
+		end
+		empty.Visible = true
+	end
+	sf.ChildAdded:Connect(refresh)
+	sf.ChildRemoved:Connect(refresh)
+	return sf
+end
+
+local HomeScreen = makeScreen("HomeScreen", false)
+local FakerScreen = makeScreen("FakerScreen", false)
+local ProductLogger = makeScreen("ProductLogger", true)
+local GamepassList = makeScreen("GamepassList", true)
+
+local ToastStroke = create("UIStroke", {Color = col.white, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+local Toast = create("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -70),
+	Size = UDim2.fromOffset(0, 30),
+	AutomaticSize = Enum.AutomaticSize.X,
+	BackgroundColor3 = col.panel,
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	FontFace = fontBold,
+	TextSize = 13,
+	TextScaled = false,
+	TextColor3 = col.white,
+	TextTransparency = 1,
+	Text = "",
+	ZIndex = 20,
+	Parent = Main,
+}, {
+	corner(15),
+	create("UIPadding", {PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14)}),
+	ToastStroke,
+})
+table.insert(fadeExclude, Toast)
+
+local toastId = 0
+local function toast(text, color)
+	toastId += 1
+	local id = toastId
+	Toast.TextColor3 = color or col.white
+	tween(Toast, 0.25, {BackgroundTransparency = 0, TextTransparency = 0})
+	tween(ToastStroke, 0.25, {Transparency = 0.8})
+	scramble(Toast, text, 0.22)
+	task.delay(1.6, function()
+		if id == toastId then
+			tween(Toast, 0.25, {BackgroundTransparency = 1, TextTransparency = 1})
+			tween(ToastStroke, 0.25, {Transparency = 1})
+		end
+	end)
+end
+
+--------------------------------------------------------------- home
+
+local function homeText(name, text, color, y, height, italic)
+	return label({
+		Name = name,
+		Text = text,
+		FontFace = italic and fontItalic or fontReg,
+		TextColor3 = color,
+		TextScaled = false,
+		TextSize = 15,
+		Size = UDim2.fromScale(0.88, height),
+		Position = UDim2.fromScale(0.5, y),
+		Parent = HomeScreen,
+	})
+end
+
+local CreditLabel = homeText("credit", CREDIT, col.white, 0.14, 0.12)
+CreditLabel.FontFace = fontBold
+CreditLabel.TextSize = 19
+
+local execamt = homeText("execamt", "— executions", col.icon, 0.3, 0.08)
+execamt.TextSize = 14
+
+--------------------------------------------------------------- support check
+
+local supportStatus = "unknown"
+local supportBusy = false
+local supportChecked = false
+
+local SupportCard = create("Frame", {
+	Name = "SupportCard",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.54),
+	Size = UDim2.new(0.88, 0, 0, 76),
+	BackgroundColor3 = col.panel,
+	BorderSizePixel = 0,
+	Parent = HomeScreen,
+}, {corner(12), stroke()})
+
+label({
+	Name = "SupportTitle",
+	AnchorPoint = Vector2.new(0, 0),
+	Position = UDim2.fromOffset(14, 9),
+	Size = UDim2.new(1, -90, 0, 12),
+	Text = "SUPPORT",
+	TextSize = 10,
+	TextScaled = false,
+	TextColor3 = col.dim,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = SupportCard,
+})
+
+local SupportStatus = label({
+	Name = "SupportStatus",
+	AnchorPoint = Vector2.new(0, 0),
+	Position = UDim2.fromOffset(14, 23),
+	Size = UDim2.new(1, -90, 0, 20),
+	Text = "CHECKING…",
+	FontFace = fontBold,
+	TextSize = 18,
+	TextScaled = false,
+	TextColor3 = col.yellow,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Parent = SupportCard,
+})
+
+local SupportSub = label({
+	Name = "SupportSub",
+	AnchorPoint = Vector2.new(0, 0),
+	Position = UDim2.fromOffset(14, 46),
+	Size = UDim2.new(1, -90, 0, 16),
+	Text = "scanning game scripts",
+	TextSize = 12,
+	TextScaled = false,
+	TextColor3 = col.icon,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextWrapped = false,
+	TextTruncate = Enum.TextTruncate.AtEnd,
+	Parent = SupportCard,
+})
+
+local RecheckBtn = create("TextButton", {
+	Name = "Recheck",
+	AnchorPoint = Vector2.new(1, 0.5),
+	Position = UDim2.new(1, -12, 0.5, 0),
+	Size = UDim2.fromOffset(64, 34),
+	BackgroundColor3 = col.button,
+	BorderSizePixel = 0,
+	Text = "RECHECK",
+	FontFace = fontBold,
+	TextSize = 10,
+	TextScaled = false,
+	TextColor3 = col.white,
+	AutoButtonColor = false,
+	Parent = SupportCard,
+}, {corner(9), stroke(), create("UIScale")})
+buttonFx(RecheckBtn)
+
+local hint = homeText("hint", "tap the orb to open or close", col.dim, 0.76, 0.07)
+hint.TextSize = 12
+
+local function setSupport(state, detail)
+	supportStatus = state
+	if state == "yes" then
+		SupportStatus.Text = "YES"
+		SupportStatus.TextColor3 = col.green
+		SupportSub.Text = detail or "fake purchases should work here"
+	elseif state == "no" then
+		SupportStatus.Text = "NO"
+		SupportStatus.TextColor3 = col.red
+		SupportSub.Text = detail or "game can't — no purchase handlers"
+	elseif state == "checking" then
+		SupportStatus.Text = "CHECKING…"
+		SupportStatus.TextColor3 = col.yellow
+		SupportSub.Text = detail or "scanning game scripts"
+	else
+		SupportStatus.Text = "UNKNOWN"
+		SupportStatus.TextColor3 = col.dim
+		SupportSub.Text = detail or "scripts unreadable in this executor"
+	end
+end
+
+local purchaseSignals = {
+	"PromptProductPurchaseFinished",
+	"PromptGamePassPurchaseFinished",
+	"PromptPurchaseFinished",
+	"PromptBundlePurchaseFinished",
+	"SignalPromptProductPurchaseFinished",
+	"SignalPromptGamePassPurchaseFinished",
+	"SignalPromptPurchaseFinished",
+}
+
+local function scriptList()
+	local seen, out = {}, {}
+	local function add(inst)
+		if inst and not seen[inst] then
+			local okIs, is = pcall(inst.IsA, inst, "LuaSourceContainer")
+			if okIs and is then
+				seen[inst] = true
+				table.insert(out, inst)
+			end
+		end
+	end
+	for _, d in ipairs(game:GetDescendants()) do
+		add(d)
+	end
+	if typeof(getscripts) == "function" then
+		local ok, list = pcall(getscripts)
+		if ok and type(list) == "table" then
+			for _, s in ipairs(list) do
+				add(s)
+			end
+		end
+	end
+	if typeof(getnilinstances) == "function" then
+		local ok, list = pcall(getnilinstances)
+		if ok and type(list) == "table" then
+			for _, s in ipairs(list) do
+				add(s)
+			end
+		end
+	end
+	return out
+end
+
+local function runSupportCheck()
+	if supportBusy or destroyed then
+		return
+	end
+	supportBusy = true
+	setSupport("checking")
+	task.spawn(function()
+		local strong, weak, readable, scanned = 0, 0, 0, 0
+		for _, s in ipairs(scriptList()) do
+			if destroyed or scanned > 6000 then
+				break
+			end
+			scanned += 1
+			if scanned % 40 == 0 then
+				task.wait()
+			end
+			local ok, src = pcall(function()
+				return s.Source
+			end)
+			if ok and type(src) == "string" and #src > 0 then
+				readable += 1
+				local hit = false
+				for _, sig in ipairs(purchaseSignals) do
+					if src:find(sig, 1, true) then
+						hit = true
+						break
+					end
+				end
+				if hit then
+					local okIs, isClient = pcall(function()
+						return s:IsA("LocalScript") or s:IsA("ModuleScript")
+					end)
+					if okIs and isClient then
+						strong += 1
+					else
+						weak += 1
+					end
+				end
+			end
+		end
+		if destroyed then
+			return
+		end
+		supportBusy = false
+		if strong > 0 then
+			setSupport("yes", strong .. " client purchase handler" .. (strong == 1 and "" or "s") .. " found")
+		elseif weak > 0 then
+			setSupport("no", "only server handlers — likely won't work")
+		elseif readable == 0 then
+			setSupport("unknown", "scripts unreadable in this executor")
+		else
+			setSupport("no", "game can't — no purchase handlers")
+		end
+	end)
+end
+
+RecheckBtn.Activated:Connect(function()
+	play("tap")
+	runSupportCheck()
+end)
+
+task.spawn(function()
+	local ok, result = pcall(function()
+		return HttpService:JSONDecode(game:HttpGet("https://withered-forest-4c04.vaehzthrowaway.workers.dev/executions"))
+	end)
+	if destroyed or not ok or type(result) ~= "table" then
+		return
+	end
+	local count = result.executions
+	if type(count) ~= "number" and type(result.apiResponse) == "table" then
+		count = result.apiResponse.total
+	end
+	if type(count) == "number" then
+		execamt.Text = commas(count) .. " executions!"
+	end
+end)
+
+--------------------------------------------------------------- faker
+
+local inputRow = create("Frame", {
+	Size = UDim2.new(1, 0, 0, 52),
+	BackgroundTransparency = 1,
+	Parent = FakerScreen,
+})
+
+local IdStroke = stroke()
+local IdInput = create("Frame", {
+	Position = UDim2.fromScale(0, 0),
+	Size = UDim2.new(0.58, -4, 1, 0),
+	BackgroundColor3 = col.panel,
+	BorderSizePixel = 0,
+	Parent = inputRow,
+}, {corner(10), IdStroke})
+
+local InpBox = create("TextBox", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(1, -18, 0.6, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	FontFace = fontInput,
+	PlaceholderText = "Paste ID",
+	PlaceholderColor3 = col.dim,
+	Text = "",
+	TextColor3 = col.white,
+	TextScaled = true,
+	TextWrapped = false,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ClearTextOnFocus = false,
+	Parent = IdInput,
+})
+
+InpBox.Focused:Connect(function()
+	tween(IdStroke, 0.2, {Transparency = 0.5})
+	tween(IdInput, 0.2, {BackgroundColor3 = col.panelHi})
+end)
+
+local FakeButton = create("TextButton", {
+	Position = UDim2.fromScale(0.58, 0),
+	Size = UDim2.new(0.42, 0, 1, 0),
+	BackgroundColor3 = col.button,
+	BorderSizePixel = 0,
+	Text = "FAKE IT",
+	FontFace = fontBold,
+	TextSize = 14,
+	TextScaled = false,
+	AutoButtonColor = false,
+	Parent = inputRow,
+}, {corner(10), stroke(), create("UIScale")})
+buttonFx(FakeButton)
+
+local bulkRow = create("Frame", {
+	Size = UDim2.new(1, 0, 0, 44),
+	Position = UDim2.fromOffset(0, 58),
+	BackgroundTransparency = 1,
+	Parent = FakerScreen,
+}, {
+	create("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}),
+})
+
+local function miniButton(text, order)
+	local b = create("TextButton", {
+		LayoutOrder = order,
+		Size = UDim2.new(0.33, -4, 1, 0),
+		BackgroundColor3 = col.button,
+		BorderSizePixel = 0,
+		Text = text,
+		FontFace = fontBold,
+		TextSize = 12,
+		TextScaled = false,
+		TextColor3 = col.white,
+		AutoButtonColor = false,
+		Parent = bulkRow,
+	}, {corner(9), stroke(), create("UIScale")})
+	buttonFx(b)
+	return b
+end
+
+local BurstBtn = miniButton("FIRE x5", 1)
+local AllBtn = miniButton("ALL PLAYERS", 2)
+local CopyBtn = miniButton("COPY ID", 3)
+
+local function shake(obj, base)
+	task.spawn(function()
+		for _, o in ipairs({7, -6, 4, -3, 2, 0}) do
+			tween(obj, 0.04, {Position = base + UDim2.fromOffset(o, 0)}, Enum.EasingStyle.Sine)
+			task.wait(0.04)
+		end
+		obj.Position = base
+	end)
+end
+
+--------------------------------------------------------------- rows
+
+local function makeRow(list, data, actionImage, onAction)
+	local row = create("Frame", {
+		Size = UDim2.new(1, -6, 0, 74),
+		BackgroundColor3 = col.panel,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		LayoutOrder = data.order or 0,
+	}, {corner(10), stroke()})
+	row:SetAttribute("IsRow", true)
+
+	create("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 34, 0.5, 0),
+		Size = UDim2.fromOffset(44, 44),
+		BackgroundColor3 = col.button,
+		BorderSizePixel = 0,
+		Image = data.icon or "",
+		ScaleType = Enum.ScaleType.Crop,
+		Parent = row,
+	}, {corner(8), stroke()})
+
+	label({
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 64, 0, 27),
+		Size = UDim2.new(1, -134, 0, 17),
+		Text = data.title or "",
+		FontFace = fontBold,
+		TextSize = 14,
+		TextScaled = false,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = row,
+	})
+
+	label({
+		Name = "Sub",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 64, 0, 47),
+		Size = UDim2.new(1, -134, 0, 15),
+		Text = data.sub or "",
+		TextSize = 12,
+		TextScaled = false,
+		TextColor3 = col.icon,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = row,
+	})
+
+	local action = create("ImageButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(52, 40),
+		BackgroundColor3 = col.button,
+		BorderSizePixel = 0,
+		Image = actionImage,
+		ImageColor3 = col.icon,
+		AutoButtonColor = false,
+		Parent = row,
+	}, {corner(9), stroke(), create("UIScale")})
+	buttonFx(action)
+	action.Activated:Connect(onAction)
+
+	if data.onClick then
+		local tap = create("TextButton", {
+			Size = UDim2.new(1, -64, 1, 0),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 1,
+			Parent = row,
+		})
+		tap.Activated:Connect(data.onClick)
+	end
+
+	row.Parent = list
+	return row
+end
+
+local function clearList(list)
+	for _, child in ipairs(list:GetChildren()) do
+		if child:GetAttribute("IsRow") then
+			child:Destroy()
+		end
+	end
+end
+
+local function copyId(id)
+	if copy(id) then
+		toast("Copied " .. tostring(id), col.green)
+	else
+		toast("Clipboard unavailable", col.red)
+	end
+end
+
+--------------------------------------------------------------- tabs
+
+local tabs = {
+	{name = "Home", screen = HomeScreen, icon = img.home},
+	{name = "Faker", screen = FakerScreen, icon = img.faker},
+	{name = "Log", screen = ProductLogger, icon = img.logger},
+	{name = "Passes", screen = GamepassList, icon = img.passes},
+}
+
+local navActive = {BackgroundColor3 = col.active, ImageColor3 = col.white}
+local currentTab
+local navButtons = {}
+local scanProducts
+
+local function moveIndicator(instant)
+	if not currentTab then
+		return
+	end
+	local btn = navButtons[currentTab]
+	local s = MainScale.Scale > 0 and MainScale.Scale or 1
+	local x = (btn.AbsolutePosition.X + btn.AbsoluteSize.X / 2 - BottomBar.AbsolutePosition.X) / s
+	local pos = UDim2.new(0, x, 1, -3)
+	if instant then
+		Indicator.Position = pos
+	else
+		tween(Indicator, 0.3, {Position = pos})
+	end
+end
+
+local function setTab(index, instant)
+	if index == currentTab then
+		return
+	end
+	currentTab = index
+	for i, tab in ipairs(tabs) do
+		local goal = i == index and navActive or idle
+		if instant then
+			for k, v in pairs(goal) do
+				navButtons[i][k] = v
+			end
+		else
+			tween(navButtons[i], 0.18, goal)
+		end
+		tab.screen.Visible = i == index
+	end
+	moveIndicator(instant)
+end
+
+local function setTabByName(name)
+	for i, tab in ipairs(tabs) do
+		if tab.name == name then
+			setTab(i)
+			return
+		end
+	end
+end
+
+for i, tab in ipairs(tabs) do
+	local b = create("TextButton", {
+		Name = tab.name,
+		LayoutOrder = i,
+		Size = UDim2.new(1 / #tabs, -3, 1, 0),
+		BackgroundColor3 = col.button,
+		BorderSizePixel = 0,
+		Text = "",
+		AutoButtonColor = false,
+		Parent = ButtonContainer,
+	}, {
+		corner(9),
+		stroke(),
+		create("UIScale"),
+		create("ImageLabel", {
+			Size = UDim2.fromOffset(22, 22),
+			Position = UDim2.fromScale(0.5, 0.36),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundTransparency = 1,
+			Image = tab.icon,
+			ImageColor3 = col.icon,
+			ZIndex = 2,
+		}),
+		label({
+			Position = UDim2.new(0.5, 0, 0.78, 0),
+			Size = UDim2.new(1, 0, 0, 12),
+			Text = tab.name,
+			TextSize = 10,
+			TextScaled = false,
+			TextColor3 = col.icon,
+			ZIndex = 2,
+		}),
+	})
+	buttonFx(b)
+	navButtons[i] = b
+	b.Activated:Connect(function()
+		play("tap")
+		if currentTab == i and tab.name == "Passes" then
+			if scanProducts then
+				scanProducts()
+			end
+		else
+			setTab(i)
+		end
+	end)
+end
+
+BottomBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	moveIndicator(true)
+end)
+
+--------------------------------------------------------------- drag
+
+local function makeDraggable(handle, target, onRelease)
+	handle.InputBegan:Connect(function(i)
+		if i.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		local startPos = target.Position
+		local startPoint = i.Position
+		local moved = false
+		local conn
+		conn = i.Changed:Connect(function()
+			local state = i.UserInputState
+			if state == Enum.UserInputState.Change then
+				local d = i.Position - startPoint
+				if math.abs(d.X) > 5 or math.abs(d.Y) > 5 then
+					moved = true
+				end
+				target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+			elseif state == Enum.UserInputState.End then
+				conn:Disconnect()
+				if onRelease then
+					onRelease(moved)
+				end
+			end
+		end)
+	end)
+end
+
+makeDraggable(TopBar, Main, function()
+	local vp = viewport()
+	local p = Main.Position
+	local maxX = math.max((vp.X - Main.AbsoluteSize.X) / 2, 0)
+	local maxY = math.max((vp.Y - Main.AbsoluteSize.Y) / 2, 0)
+	local x = math.clamp(p.X.Offset, -maxX, maxX)
+	local y = math.clamp(p.Y.Offset, -maxY, maxY)
+	if x ~= p.X.Offset or y ~= p.Y.Offset then
+		tween(Main, 0.18, {Position = UDim2.fromScale(0.5, 0.5) + UDim2.fromOffset(x, y)})
+	end
+end)
+
+makeDraggable(Orb, Orb, function(moved)
+	if not moved then
+		UI.Toggle()
+		return
+	end
+	local vp = viewport()
+	local p = Orb.Position
+	local x = math.clamp(p.X.Offset, 0, vp.X - ORB - 8)
+	local y = math.clamp(p.Y.Offset, 8, vp.Y - ORB - 8)
+	if x ~= p.X.Offset or y ~= p.Y.Offset then
+		tween(Orb, 0.18, {Position = UDim2.fromOffset(x, y)})
+	end
+end)
+
+--------------------------------------------------------------- ascii
+
+local ascii = {}
+do
+	local font = Enum.Font.Code
+	local huge = Vector2.new(1e5, 1e5)
+	local size = asciiCfg.textSize
+
+	local cw = TextService:GetTextSize(string.rep("M", 40), size, font, huge).X / 40
+	local h1 = TextService:GetTextSize("M", size, font, huge).Y
+	local h11 = TextService:GetTextSize(string.rep("M\n", 10) .. "M", size, font, huge).Y
+	local ch = (h11 - h1) / 10
+	if cw <= 0 then
+		cw = size * 0.6
+	end
+	if ch <= 0 then
+		ch = size
+	end
+
+	local layers = {
+		{min = 0.1, transparency = 0.85},
+		{min = 0.4, transparency = 0.64},
+		{min = 0.72, transparency = 0.32},
+	}
+
+	local labels = {}
+	for i in ipairs(layers) do
+		labels[i] = create("TextLabel", {
+			BackgroundTransparency = 1,
+			Font = font,
+			TextSize = size,
+			TextColor3 = asciiCfg.color,
+			TextTransparency = 1,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			TextWrapped = false,
+			RichText = false,
+			Text = "",
+			ZIndex = 1,
+			Parent = AsciiHolder,
+		})
+	end
+
+	local ramp = {}
+	for i = 1, #asciiCfg.ramp do
+		ramp[i] = asciiCfg.ramp:sub(i, i)
+	end
+	local rampLen = #ramp
+
+	local cols, rows, offX, offY = 0, 0, 0, 0
+	local glow = {}
+	local bufs = {{}, {}, {}}
+	local lines = {{}, {}, {}}
+
+	function ascii.rebuild(area, inner)
+		cols = math.max(1, math.floor(area.X / cw))
+		rows = math.max(1, math.floor(area.Y / ch))
+		offX = (area.X - cols * cw) / 2
+		offY = (area.Y - rows * ch) / 2
+		for _, l in ipairs(labels) do
+			l.Position = UDim2.fromOffset(offX, offY)
+			l.Size = UDim2.fromOffset(cols * cw + 4, rows * ch + 4)
+		end
+		local cx, cy = area.X / 2, area.Y / 2
+		local hw, hh = inner.X / 2, inner.Y / 2
+		local pad = asciiCfg.padding
+		table.clear(glow)
+		for y = 0, rows - 1 do
+			local qy = math.max(math.abs(offY + (y + 0.5) * ch - cy) - hh, 0)
+			for x = 0, cols - 1 do
+				local qx = math.max(math.abs(offX + (x + 0.5) * cw - cx) - hw, 0)
+				local i = y * cols + x + 1
+				if qx == 0 and qy == 0 then
+					glow[i] = -1
+				else
+					local g = math.clamp(1 - math.sqrt(qx * qx + qy * qy) / pad, 0, 1)
+					glow[i] = g * g * (3 - 2 * g)
+				end
+			end
+		end
+		for _, b in ipairs(bufs) do
+			table.clear(b)
+		end
+	end
+
+	local noise, sin, cos, sqrt, exp, floor = math.noise, math.sin, math.cos, math.sqrt, math.exp, math.floor
+	local min1, min2, min3 = layers[1].min, layers[2].min, layers[3].min
+	local aspect = ch / cw
+
+	function ascii.render(t, alpha)
+		local b1, b2, b3 = bufs[1], bufs[2], bufs[3]
+		local l1, l2, l3 = lines[1], lines[2], lines[3]
+		for y = 0, rows - 1 do
+			local base = y * cols
+			local ny = y * 0.11 - t * 0.35
+			local wy = cos(y * 0.21 - t * 0.7)
+			for x = 0, cols - 1 do
+				local g = glow[base + x + 1]
+				local c1, c2, c3 = " ", " ", " "
+				if g > 0 then
+					local v = 0.45 + noise(x * 0.055, ny, t * 0.12) * 1.3 + sin(x * 0.12 + t * 1.1) * wy * 0.18
+					v *= g * alpha
+					if v >= min1 then
+						local idx = math.clamp(floor(v * rampLen) + 1, 2, rampLen)
+						local glyph = ramp[idx]
+						if v >= min3 then
+							c3 = glyph
+						elseif v >= min2 then
+							c2 = glyph
+						else
+							c1 = glyph
+						end
+					end
+				end
+				b1[x + 1], b2[x + 1], b3[x + 1] = c1, c2, c3
+			end
+			l1[y + 1] = table.concat(b1, "", 1, cols)
+			l2[y + 1] = table.concat(b2, "", 1, cols)
+			l3[y + 1] = table.concat(b3, "", 1, cols)
+		end
+		labels[1].Text = table.concat(l1, "\n", 1, rows)
+		labels[2].Text = table.concat(l2, "\n", 1, rows)
+		labels[3].Text = table.concat(l3, "\n", 1, rows)
+		for i, layer in ipairs(layers) do
+			labels[i].TextTransparency = 1 - (1 - layer.transparency) * alpha
+		end
+	end
+end
+
+local asciiAlpha = Instance.new("NumberValue")
+local asciiConn
+local asciiAcc, asciiArea, asciiStart = 0, nil, os.clock()
+
+local function startAscii()
+	if asciiConn or not asciiCfg.enabled then
+		return
+	end
+	asciiAcc = 0
+	asciiConn = RunService.RenderStepped:Connect(function(dt)
+		AsciiHolder.Position = Main.Position
+		local alpha = asciiAlpha.Value
+		if alpha <= 0.001 then
+			return
+		end
+		asciiAcc += dt
+		if asciiAcc < 1 / asciiCfg.fps then
+			return
+		end
+		asciiAcc = 0
+		local s = MainScale.Scale > 0 and MainScale.Scale or 1
+		local abs = Main.AbsoluteSize
+		local inner = Vector2.new(math.floor(abs.X / s + 0.5), math.floor(abs.Y / s + 0.5))
+		local area = inner + Vector2.new(asciiCfg.padding * 2, asciiCfg.padding * 2)
+		if area ~= asciiArea then
+			asciiArea = area
+			AsciiHolder.Size = UDim2.fromOffset(area.X, area.Y)
+			ascii.rebuild(area, inner)
+		end
+		ascii.render(os.clock() - asciiStart, alpha)
+	end)
+end
+
+local function stopAscii()
+	if asciiConn then
+		asciiConn:Disconnect()
+		asciiConn = nil
+	end
+end
+
+--------------------------------------------------------------- open / close
+
+local function open()
+	if isOpen or destroyed then
+		return
+	end
+	isOpen = true
+	fit()
+	Main.Visible = true
+	AsciiHolder.Visible = asciiCfg.enabled
+	startAscii()
+
+	MainScale.Scale = 0.9
+	fade(Main, 0, 0)
+	tween(MainScale, 0.4, {Scale = 1}, Enum.EasingStyle.Back)
+	fade(Main, 1, 0.28)
+	tween(asciiAlpha, 1, {Value = 1}, Enum.EasingStyle.Sine)
+	scramble(Title, title, 0.5)
+	task.defer(moveIndicator, true)
+	if not supportChecked then
+		supportChecked = true
+		task.defer(runSupportCheck)
+	end
+end
+
+local function hide(callback)
+	if not isOpen then
+		if callback then
+			callback()
+		end
+		return
+	end
+	isOpen = false
+	tween(MainScale, 0.22, {Scale = 0.92}, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	fade(Main, 0, 0.18)
+	tween(asciiAlpha, 0.3, {Value = 0}, Enum.EasingStyle.Quad)
+	task.delay(0.3, function()
+		if not isOpen then
+			Main.Visible = false
+			AsciiHolder.Visible = false
+			stopAscii()
+		end
+		if callback then
+			callback()
+		end
+	end)
+end
+
+function UI.Toggle()
+	if destroyed then
+		return
+	end
+	play("tap")
+	if isOpen then
+		hide()
+	else
+		open()
+	end
+end
+
+function UI.Destroy(instant)
+	if destroyed then
+		return
+	end
+	destroyed = true
+	local function finish()
+		stopAscii()
+		for _, c in ipairs(connections) do
+			c:Disconnect()
+		end
+		asciiAlpha:Destroy()
+		ScreenGui:Destroy()
+		if env.__ProductFaker == UI then
+			env.__ProductFaker = nil
+		end
+	end
+	if instant then
+		finish()
+	else
+		hide(finish)
+	end
+end
+
+CloseButton.Activated:Connect(function()
+	play("tap")
+	hide()
+end)
+
+--------------------------------------------------------------- logic
+
+local knownKinds = {}
+
+local infoTypes = {
+	Product = getEnum("InfoType", "Product"),
+	Gamepass = getEnum("InfoType", "GamePass"),
+	Asset = getEnum("InfoType", "Asset"),
+	Bundle = getEnum("InfoType", "Bundle"),
+}
+
+local infoCache = {}
+local function getInfo(kind, id)
+	local key = kind .. ":" .. tostring(id)
+	local cached = infoCache[key]
+	if cached ~= nil then
+		return cached
+	end
+	local info = false
+	if infoTypes[kind] and tonumber(id) then
+		local ok, res = pcall(function()
+			return MarketplaceService:GetProductInfo(tonumber(id), infoTypes[kind])
+		end)
+		if ok and type(res) == "table" then
+			info = res
+		end
+	end
+	infoCache[key] = info
+	return info
+end
+
+local fire = {
+	Product = function(id)
+		MarketplaceService:SignalPromptProductPurchaseFinished(LocalPlayer.UserId, id, true)
+	end,
+	Gamepass = function(id)
+		MarketplaceService:SignalPromptGamePassPurchaseFinished(LocalPlayer, id, true)
+	end,
+	Asset = function(id)
+		MarketplaceService:SignalPromptPurchaseFinished(LocalPlayer.UserId, id, true)
+	end,
+	Bundle = function(id)
+		MarketplaceService:SignalPromptBundlePurchaseFinished(LocalPlayer.UserId, id, true)
+	end,
+}
+
+local function detectKind(id)
+	local known = knownKinds[tostring(id)]
+	if known and fire[known] then
+		return known
+	end
+	for _, kind in ipairs({"Product", "Gamepass", "Asset"}) do
+		if getInfo(kind, id) then
+			knownKinds[tostring(id)] = kind
+			return kind
+		end
+	end
+	return "Product"
+end
+
+local function sendToFaker(id)
+	InpBox.Text = tostring(id)
+	setTabByName("Faker")
+	toast("ID loaded: " .. tostring(id))
+end
+
+local function submitFake(repeatCount, allPlayers)
+	local id = tonumber((InpBox.Text:gsub("%s", "")):match("^%d+$"))
+	if not id then
+		shake(IdInput, UDim2.fromScale(0, 0))
+		IdStroke.Color = col.red
+		IdStroke.Transparency = 0.3
+		tween(IdStroke, 0.6, {Color = col.white, Transparency = 0.86})
+		play("bad")
+		toast("Enter a valid ID", col.red)
+		return
+	end
+	local kind = detectKind(id)
+	local fn = fire[kind]
+	for _ = 1, repeatCount or 1 do
+		pcall(fn, id)
+	end
+	if allPlayers then
+		for _, plr in ipairs(Players:GetPlayers()) do
+			pcall(fn, id)
+		end
+	end
+	play("good")
+	if supportStatus == "no" then
+		toast("Fired " .. kind:lower() .. " " .. id .. " — game may ignore", col.yellow)
+	else
+		toast("Fired " .. kind:lower() .. " " .. id, col.green)
+	end
+end
+
+FakeButton.Activated:Connect(function()
+	submitFake(1, false)
+end)
+BurstBtn.Activated:Connect(function()
+	submitFake(5, false)
+end)
+AllBtn.Activated:Connect(function()
+	submitFake(1, true)
+end)
+CopyBtn.Activated:Connect(function()
+	local id = tonumber((InpBox.Text:gsub("%s", "")):match("^%d+$"))
+	if id and copy(id) then
+		play("tap")
+		toast("Copied " .. id, col.green)
+	end
+end)
+InpBox.FocusLost:Connect(function(enterPressed)
+	tween(IdStroke, 0.2, {Transparency = 0.86})
+	tween(IdInput, 0.2, {BackgroundColor3 = col.panel})
+	if enterPressed then
+		submitFake(1, false)
+	end
+end)
+
+--------------------------------------------------------------- http
+
+local httpRequest = (typeof(request) == "function" and request)
+	or (typeof(http_request) == "function" and http_request)
+	or (syn and syn.request)
+	or (http and http.request)
+
+local function getJson(url)
+	local body
+	if httpRequest then
+		local ok, res = pcall(httpRequest, {Url = url, Method = "GET"})
+		if ok and type(res) == "table" and (res.StatusCode == 200 or (res.StatusCode == nil and res.Success)) then
+			body = res.Body
+		end
+	end
+	if not body then
+		local ok, res = pcall(game.HttpGet, game, url)
+		if ok then
+			body = res
+		end
+	end
+	if type(body) ~= "string" or body == "" then
+		return nil
+	end
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
+	return ok and data or nil
+end
+
+local function nonEmpty(s)
+	return type(s) == "string" and s ~= "" and s or nil
+end
+
+--------------------------------------------------------------- scanner
+
+local passSources = {
+	{
+		hosts = {"apis.roblox.com", "apis.roproxy.com"},
+		url = function(host, universeId, cursor)
+			local page = cursor and "&pageToken=" .. HttpService:UrlEncode(cursor) or ""
+			return ("https://%s/game-passes/v1/universes/%d/game-passes?passView=Full&pageSize=100%s"):format(host, universeId, page)
+		end,
+		parse = function(d)
+			if type(d) ~= "table" or type(d.gamePasses) ~= "table" then
+				return nil
+			end
+			local out = {}
+			for _, p in ipairs(d.gamePasses) do
+				local priceInfo = type(p.priceInformation) == "table" and p.priceInformation or {}
+				table.insert(out, {id = p.id or p.gamePassId, name = p.displayName or p.name, price = p.price or priceInfo.defaultPriceInRobux})
+			end
+			return out, nonEmpty(d.nextPageToken)
+		end,
+	},
+	{
+		hosts = {"games.roblox.com", "games.roproxy.com"},
+		url = function(host, universeId, cursor)
+			local page = cursor and "&cursor=" .. HttpService:UrlEncode(cursor) or ""
+			return ("https://%s/v1/games/%d/game-passes?limit=100&sortOrder=Asc%s"):format(host, universeId, page)
+		end,
+		parse = function(d)
+			if type(d) ~= "table" or type(d.data) ~= "table" then
+				return nil
+			end
+			local out = {}
+			for _, p in ipairs(d.data) do
+				table.insert(out, {id = p.id, name = p.displayName or p.name, price = p.price})
+			end
+			return out, nonEmpty(d.nextPageCursor)
+		end,
+	},
+}
+
+local function fetchGamepasses(universeId)
+	for _, source in ipairs(passSources) do
+		for _, host in ipairs(source.hosts) do
+			local all, cursor = source.parse(getJson(source.url(host, universeId)))
+			if all then
+				local pages = 1
+				while cursor and pages < 25 do
+					local more, nextCursor = source.parse(getJson(source.url(host, universeId, cursor)))
+					if not more then
+						break
+					end
+					for _, p in ipairs(more) do
+						table.insert(all, p)
+					end
+					cursor, pages = nextCursor, pages + 1
+				end
+				return all
+			end
+		end
+	end
+	return nil
+end
+
+local function fetchProducts()
+	local ok, pages = pcall(function()
+		return MarketplaceService:GetDeveloperProductsAsync()
+	end)
+	if not ok or not pages then
+		return nil
+	end
+	local out = {}
+	for _ = 1, 50 do
+		local okPage, page = pcall(function()
+			return pages:GetCurrentPage()
+		end)
+		if not okPage then
+			break
+		end
+		for _, item in ipairs(page) do
+			local iconId = item.IconImageAssetId
+			table.insert(out, {
+				id = item.ProductId or item.DeveloperProductId,
+				name = item.Name or item.DisplayName,
+				price = item.PriceInRobux,
+				icon = iconId and iconId ~= 0 and "rbxassetid://" .. iconId or nil,
+			})
+		end
+		if pages.IsFinished or not pcall(function() pages:AdvanceToNextPageAsync() end) then
+			break
+		end
+	end
+	return out
+end
+
+local scanning = false
+scanProducts = function()
+	if scanning or destroyed then
+		return
+	end
+	scanning = true
+	clearList(GamepassList)
+	local empty = emptyLabels[GamepassList]
+	empty.Visible = true
+	empty.Text = "Scanning..."
+
+	task.spawn(function()
+		local passes, products
+		task.spawn(function()
+			passes = fetchGamepasses(game.GameId) or false
+		end)
+		task.spawn(function()
+			products = fetchProducts() or false
+		end)
+		while (passes == nil or products == nil) and not destroyed do
+			task.wait()
+		end
+		if destroyed then
+			return
+		end
+
+		local order = 0
+		for _, group in ipairs({{passes, "Gamepass"}, {products, "Product"}}) do
+			local items, kind = group[1], group[2]
+			if items then
+				table.sort(items, function(a, b)
+					return (a.price or math.huge) < (b.price or math.huge)
+				end)
+				for _, item in ipairs(items) do
+					if item.id then
+						order += 1
+						knownKinds[tostring(item.id)] = kind
+						local icon = item.icon
+						if not icon and kind == "Gamepass" then
+							icon = ("rbxthumb://type=GamePass&id=%d&w=150&h=150"):format(item.id)
+						end
+						makeRow(GamepassList, {
+							title = item.name or tostring(item.id),
+							sub = kind .. "  •  " .. (item.price and ("R$" .. commas(item.price)) or "Offsale"),
+							icon = icon,
+							order = order,
+							onClick = function()
+								sendToFaker(item.id)
+							end,
+						}, img.copy, function()
+							copyId(item.id)
+						end)
+					end
+				end
+			end
+		end
+
+		empty.Text = "Nothing found for this game."
+		local nPasses, nProducts = passes and #passes or 0, products and #products or 0
+		if not passes and not products then
+			toast("Couldn't fetch passes or products", col.red)
+		else
+			toast(("%d passes • %d products"):format(nPasses, nProducts), col.green)
+		end
+		scanning = false
+	end)
+end
+
+--------------------------------------------------------------- logger
+
+emptyLabels[ProductLogger].Text = "Waiting for purchase prompts..."
+
+local logLimit = 60
+local logOrder = 0
+local logRows = {}
+local lastPrompt = {}
+local pendingRows = {}
+
+local function iconFor(kind, id, info)
+	local n = tonumber(id)
+	if n and kind == "Gamepass" then
+		return ("rbxthumb://type=GamePass&id=%d&w=150&h=150"):format(n)
+	elseif n and kind == "Asset" then
+		return ("rbxthumb://type=Asset&id=%d&w=150&h=150"):format(n)
+	elseif n and kind == "Bundle" then
+		return ("rbxthumb://type=BundleThumbnail&id=%d&w=150&h=150"):format(n)
+	end
+	local iconId = info and info.IconImageAssetId
+	if iconId and iconId ~= 0 then
+		return "rbxassetid://" .. iconId
+	end
+end
+
+local function addLog(data)
+	logOrder -= 1
+	knownKinds[tostring(data.id)] = data.kind
+	local sub = {data.kind}
+	if data.price then
+		table.insert(sub, "R$" .. commas(data.price))
+	end
+	table.insert(sub, os.date("%H:%M:%S"))
+
+	local row = makeRow(ProductLogger, {
+		title = data.name or tostring(data.id),
+		sub = table.concat(sub, "  •  "),
+		icon = data.icon,
+		order = logOrder,
+		onClick = function()
+			sendToFaker(data.id)
+		end,
+	}, img.copy, function()
+		copyId(data.id)
+	end)
+
+	table.insert(logRows, row)
+	if #logRows > logLimit then
+		table.remove(logRows, 1):Destroy()
+	end
+	return row
+end
+
+local function logPrompt(kind, id)
+	if destroyed or id == nil then
+		return
+	end
+	local key = kind .. ":" .. tostring(id)
+	local now = os.clock()
+	if lastPrompt[key] and now - lastPrompt[key] < 0.5 then
+		return
+	end
+	lastPrompt[key] = now
+	task.spawn(function()
+		local info = getInfo(kind, id)
+		if destroyed then
+			return
+		end
+		pendingRows[key] = addLog({
+			id = id,
+			kind = kind,
+			name = info and (info.Name or info.DisplayName),
+			price = info and (info.PriceInRobux or info.Price),
+			icon = iconFor(kind, id, info),
+		})
+		if not ProductLogger.Visible then
+			toast(("Logged %s %s"):format(kind:lower(), tostring(id)))
+		end
+	end)
+end
+
+local function markFinished(kind, id, purchased)
+	local key = kind .. ":" .. tostring(id)
+	local row = pendingRows[key]
+	pendingRows[key] = nil
+	local sub = row and row.Parent and row:FindFirstChild("Sub")
+	if sub then
+		sub.Text ..= purchased and "  •  Bought" or "  •  Closed"
+		tween(sub, 0.3, {TextColor3 = purchased and col.green or col.dim})
+	end
+end
+
+local function firstId(...)
+	for i = 1, select("#", ...) do
+		local v = select(i, ...)
+		if type(v) == "number" or (type(v) == "string" and v ~= "") then
+			return v
+		end
+	end
+end
+
+local function lastBool(...)
+	for i = select("#", ...), 1, -1 do
+		local v = select(i, ...)
+		if type(v) == "boolean" then
+			return v
+		end
+	end
+	return false
+end
+
+local promptKinds = {
+	ProductPurchase = "Product",
+	GamePassPurchase = "Gamepass",
+	Purchase = "Asset",
+	BundlePurchase = "Bundle",
+}
+
+local hooked = 0
+for suffix, kind in pairs(promptKinds) do
+	if pcall(function()
+		bind(MarketplaceService["Prompt" .. suffix .. "Requested"], function(_, ...)
+			logPrompt(kind, firstId(...))
+		end)
+	end) then
+		hooked += 1
+	end
+	pcall(function()
+		bind(MarketplaceService["Prompt" .. suffix .. "Finished"], function(_, ...)
+			markFinished(kind, firstId(...), lastBool(...))
+		end)
+	end)
+end
+
+if hooked == 0 and typeof(hookmetamethod) == "function" then
+	local old
+	local function handler(self, ...)
+		local method = getnamecallmethod()
+		if not destroyed and self == MarketplaceService and method:sub(1, 6) == "Prompt" then
+			local kind = promptKinds[method:sub(7)]
+			if kind then
+				task.spawn(logPrompt, kind, select(2, ...))
+			end
+		end
+		return old(self, ...)
+	end
+	pcall(function()
+		old = hookmetamethod(game, "__namecall", typeof(newcclosure) == "function" and newcclosure(handler) or handler)
+	end)
+end
+
+--------------------------------------------------------------- boot
+
+setTab(1, true)
+env.__ProductFaker = UI
+
+task.spawn(function()
+	while not destroyed do
+		if Orb.Parent then
+			tween(OrbStroke, 0.9, {Transparency = 0.2})
+			task.wait(0.9)
+			tween(OrbStroke, 0.9, {Transparency = 0.7})
+			task.wait(0.9)
+		else
+			break
+		end
+	end
+end)
